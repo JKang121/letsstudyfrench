@@ -194,13 +194,14 @@
     });
   }
 
-     async function fetchRfiFeed() {
+  async function fetchRfiFeed() {
     if (RFI_ITEMS.length > 0) return;
 
-    function buildUrl(host, path, paramKey, paramVal) {
+    function buildUrl(rawHost, path, paramKey, paramVal) {
+      const cleanHost = rawHost.replace(/^https?:\/\//, "").split("/").at(0);
       const u = new URL(window.location.origin);
       u.protocol = "https:";
-      u.hostname = host;
+      u.hostname = cleanHost;
       u.pathname = path;
       if (paramKey) u.searchParams.set(paramKey, paramVal);
       return u.href;
@@ -214,9 +215,8 @@
     for (let i = 0; i < feeds.length; i++) {
       const target = feeds.at(i);
 
-      // 1차 시도: rss2json API (5초 제한)
       try {
-        const api1 = buildUrl("api." + "rss2json.com", "/v1/api.json", "rss_url", target);
+        const api1 = buildUrl("https://rss2json.com", "/v1/api.json", "rss_url", target);
         const r1 = await fetch(api1, { signal: AbortSignal.timeout(5000) });
         const d1 = await r1.json();
         if (d1.status === "ok" && d1.items && d1.items.length > 0) {
@@ -237,39 +237,6 @@
         lastErr = d1.message || "API 응답 오류";
       } catch (e1) {
         lastErr = e1.message;
-      }
-
-      // 2차 시도: corsproxy.io (5초 제한)
-      try {
-        const api2 = buildUrl("corsproxy.io", "/", null, null) + "?" + encodeURIComponent(target);
-        const r2 = await fetch(api2, { signal: AbortSignal.timeout(5000) });
-        const xmlText = await r2.text();
-        if (xmlText && xmlText.includes("<item>")) {
-          const xml = new DOMParser().parseFromString(xmlText, "text/xml");
-          const nodes = Array.from(xml.querySelectorAll("item"));
-          if (nodes.length > 0) {
-            RFI_ITEMS = nodes.slice(0, 15).map(function(node, idx) {
-              const title = node.querySelector("title")?.textContent || "RFI Journal";
-              const pubDate = node.querySelector("pubDate")?.textContent || "";
-              const link = node.querySelector("link")?.textContent || feed1;
-              const enc = node.querySelector("enclosure");
-              const audioUrl = enc ? enc.getAttribute("url") : "";
-              const tmp = document.createElement("div");
-              tmp.innerHTML = node.querySelector("description")?.textContent || "";
-              return {
-                id: "rfi_" + idx,
-                title: title,
-                date: pubDate ? new Date(pubDate).toISOString().split("T").at(0) : "",
-                audioUrl: audioUrl,
-                summary: (tmp.textContent || "").trim(),
-                link: link
-              };
-            });
-            return;
-          }
-        }
-      } catch (e2) {
-        lastErr = e2.message;
       }
     }
 
