@@ -109,7 +109,7 @@
   let VOCAB = [];
   let RFI_ITEMS = [];
   let currentListenTarget = { id: "", text: "", trans: "" };
-  let state = JSON.parse(localStorage.getItem("fr_voca_state_v5")) || {
+  let state = JSON.parse(localStorage.getItem("fr_voca_state_v6")) || {
     round: 1,
     liked: [],
     bookmarked: [],
@@ -124,50 +124,51 @@
 
   async function initApp() {
     try {
-      const res = await fetch("./vocab.json");
-      if (!res.ok) throw new Error("HTTP " + res.status);
+      const res = await fetch("./vocab.json?v=" + Date.now());
+      if (!res.ok) throw new Error("HTTP 오류 코드: " + res.status);
       VOCAB = await res.json();
       if (VOCAB.length > 0) activeWordId = VOCAB[0].id;
       saveState();
       render();
     } catch (e) {
-      document.getElementById("app").innerHTML = `
-        <div class="panel" style="color:var(--pink);text-align:center;line-height:1.6;">
-          ⚠️ <b>vocab.json</b>을 불러오지 못했습니다.<br/>
-          <span style="color:var(--sub);font-size:13px;">
-            1) 파일 더블클릭(file://)이 아닌 웹 서버(Live Server 또는 Vercel)로 열었는지 확인하세요.<br/>
-            2) 같은 폴더에 <b>vocab.json</b> 파일이 있는지 확인하세요.
-          </span>
-        </div>`;
+      document.getElementById("app").innerHTML =
+        '<div class="panel" style="color:var(--pink);text-align:center;line-height:1.6;">' +
+        '⚠️ <b>vocab.json</b>을 불러오지 못했습니다.<br/>' +
+        '<span style="color:var(--sub);font-size:13px;">사유: ' + e.message + '<br/>' +
+        '저장소에 <b>vocab.json</b> 파일이 같은 위치에 올라가 있는지 확인해 주세요.</span>' +
+        '</div>';
     }
   }
 
   async function fetchRfiFeed() {
     if (RFI_ITEMS.length > 0) return;
     const rssUrl = encodeURIComponent("https://rfi.fr");
-    const apiUrl = `https://rss2json.com{rssUrl}`;
+    const apiUrl = "https://rss2json.com" + rssUrl;
     const res = await fetch(apiUrl);
     const data = await res.json();
     if (data.status === "ok" && data.items) {
-      RFI_ITEMS = data.items.map((item, idx) => ({
-        id: "rfi_" + idx,
-        title: item.title,
-        date: item.pubDate.split(" ")[0],
-        audioUrl: item.enclosure ? item.enclosure.link : "",
-        summary: item.description.replace(/<[^>]*>?/gm, "").trim(),
-        link: item.link
-      }));
+      RFI_ITEMS = data.items.map(function(item, idx) {
+        return {
+          id: "rfi_" + idx,
+          title: item.title,
+          date: item.pubDate ? item.pubDate.split(" ")[0] : "",
+          audioUrl: item.enclosure ? item.enclosure.link : "",
+          summary: (item.description || "").replace(/<[^>]*>?/gm, "").trim(),
+          link: item.link
+        };
+      });
     }
   }
 
   function saveState() {
-    localStorage.setItem("fr_voca_state_v5", JSON.stringify(state));
+    localStorage.setItem("fr_voca_state_v6", JSON.stringify(state));
     document.getElementById("knownCount").textContent = state.liked.length;
     document.getElementById("bmCount").textContent = state.bookmarked.length;
     document.getElementById("listenCount").textContent = state.listenedIds.length;
   }
 
-  function speak(text, rate = 0.92) {
+  function speak(text, rate) {
+    if (!rate) rate = 0.92;
     window.speechSynthesis.cancel();
     const msg = new SpeechSynthesisUtterance(text);
     msg.lang = "fr-FR";
@@ -175,10 +176,10 @@
     window.speechSynthesis.speak(msg);
   }
 
-  function speakById(id, isSentence, rate = 0.92) {
-    const item = VOCAB.find(v => v.id === id);
+  function speakById(id, isSentence, rate) {
+    const item = VOCAB.find(function(v) { return v.id === id; });
     if (!item) return;
-    speak(isSentence ? item.sentence : item.word, rate);
+    speak(isSentence ? item.sentence : item.word, rate || 0.92);
   }
 
   function toggleRound() {
@@ -188,14 +189,17 @@
     render();
   }
 
-  function toggleLike(id) {
-
-  state.liked = state.liked.includes(id) ? state.liked.filter(x => x !== id) : [...state.liked, id];
+function toggleLike(id) {
+state.liked = state.liked.includes(id)
+? state.liked.filter(function(x) { return x !== id; })
+: state.liked.concat([id]);
 saveState();
 render();
 }
 function toggleBookmark(id) {
-state.bookmarked = state.bookmarked.includes(id) ? state.bookmarked.filter(x => x !== id) : [...state.bookmarked, id];
+state.bookmarked = state.bookmarked.includes(id)
+? state.bookmarked.filter(function(x) { return x !== id; })
+: state.bookmarked.concat([id]);
 saveState();
 render();
 }
@@ -203,72 +207,128 @@ function openListenForWord(id) {
 activeWordId = id;
 listenSource = "vocab";
 currentTab = "listen";
-document.querySelectorAll(".nav-btn").forEach((b, idx) => b.classList.toggle("active", idx === 1));
+document.querySelectorAll(".nav-btn").forEach(function(b, idx) {
+b.classList.toggle("active", idx === 1);
+});
 render();
 }
 function switchTab(tab, btn) {
 clearInterval(bossTimer);
 currentTab = tab;
-document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+document.querySelectorAll(".nav-btn").forEach(function(b) { b.classList.remove("active"); });
 btn.classList.add("active");
 render();
 }
 function renderTimeline(list) {
 const app = document.getElementById("app");
 if (!list.length) {
-app.innerHTML = <div class="panel" style="text-align:center;color:var(--sub);margin-top:40px;">표시할 단어가 없습니다.</div>;
+app.innerHTML = '표시할 단어가 없습니다.';
 return;
 }
-app.innerHTML = list.map(item => {
+app.innerHTML = list.map(function(item) {
 const isLiked = state.liked.includes(item.id);
 const isBm = state.bookmarked.includes(item.id);
 const blurClass = state.round === 2 ? "blurred" : "";
 const highlightedSentence = item.sentence.replace(
-new RegExp((${item.word}), "i"),
-<span class="highlight" onclick="speakById(${item.id}, false)">$1</span>
+new RegExp("(" + item.word + ")", "i"),
+'$1'
 );
-return  <article class="tweet"> <div class="avatar">${item.level || 'B1'}</div> <div class="tweet-body"> <div class="tweet-header"> <span class="name">프랑스어 필수어휘</span> <span class="handle">@fr_exam · ${item.pos}</span> <span class="tag">#${item.category}</span> </div> <div class="word-line"> <span>${item.word}</span> <button class="speak-btn" onclick="speakById(${item.id}, false)">🔊</button> </div> <div class="sentence">${highlightedSentence}</div> <div class="meaning-box ${blurClass}" onclick="this.classList.remove('blurred')"> <div><b>${item.meaning}</b></div> <div style="color:var(--sub);font-size:13px;margin-top:3px;">${item.trans}</div> </div> <div class="actions"> <button class="act-btn" onclick="speakById(${item.id}, true)">🔊 예문</button> <button class="act-btn" onclick="openListenForWord(${item.id})">🎧 받아쓰기</button> <button class="act-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike(${item.id})">${isLiked ? '♥' : '♡'} 외움</button> <button class="act-btn ${isBm ? 'bookmarked' : ''}" onclick="toggleBookmark(${item.id})">🔖 북마크</button> </div> </div> </article>;
+return (
+'' +
+'' + (item.level || 'B1') + '' +
+'' +
+'' +
+'프랑스어 필수어휘' +
+'@fr_exam · ' + item.pos + '' +
+'#' + item.category + '' +
+'' +
+'' +
+'' + item.word + '' +
+'🔊' +
+'' +
+'' + highlightedSentence + '' +
+'' +
+'' + item.meaning + '' +
+'' + item.trans + '' +
+'' +
+'' +
+'🔊 예문' +
+'🎧 받아쓰기' +
+'' + (isLiked ? '♥' : '♡') + ' 외움' +
+'🔖 북마크' +
+'' +
+'' +
+''
+);
 }).join("");
 }
 async function renderListen() {
 const app = document.getElementById("app");
-const switcher =  <div class="sub-tabs"> <button class="sub-tab ${listenSource === 'vocab' ? 'active' : ''}" onclick="listenSource='vocab';renderListen()">📚 단어장 예문 (TTS)</button> <button class="sub-tab rfi ${listenSource === 'rfi' ? 'active' : ''}" onclick="listenSource='rfi';renderListen()">📻 RFI 최신 뉴스 (원어민)</button> </div>;
+const switcher =
+'' +
+'📚 단어장 예문 (TTS)' +
+'📻 RFI 최신 뉴스 (원어민)' +
+'';
 if (listenSource === "vocab") {
-const item = VOCAB.find(v => v.id === activeWordId) || VOCAB[0];
+const item = VOCAB.find(function(v) { return v.id === activeWordId; }) || VOCAB[0];
 currentListenTarget = { id: item.id, text: item.sentence, trans: item.trans };
-app.innerHTML = <div class="panel"> ${switcher} <div style="margin-bottom:12px;"> <select onchange="activeWordId=Number(this.value);renderListen()"> ${VOCAB.map(v =><option value="${v.id}" ${v.id === item.id ? 'selected' : ''}>[${v.category}] ${v.word} (${v.meaning})`).join("")}
-
-
-
-🎧 예문 받아쓰기 (Dictée)
-음성을 듣고 들리는 대로 입력하세요.
-▶️ 실전 속도
-🐢 느리게
-
-
-채점 및 원문 확인
-
-
-다음 문장으로 이동 →
-; } else { app.innerHTML = ${switcher}RFI 최신 방송을 불러오는 중...`;
+const optionsHtml = VOCAB.map(function(v) {
+return '<option value="' + v.id + '"' + (v.id === item.id ? ' selected' : '') + '>[' + v.category + '] ' + v.word + ' (' + v.meaning + ')';
+}).join("");
+app.innerHTML =
+'' + switcher +
+'' + optionsHtml + '' +
+'' +
+'🎧 예문 받아쓰기 (Dictée)' +
+'음성을 듣고 들리는 대로 입력하세요.' +
+'' +
+'▶️ 실전 속도' +
+'🐢 느리게' +
+'' +
+'' +
+'채점 및 원문 확인' +
+'' +
+'' +
+'다음 문장으로 이동 →' +
+'';
+} else {
+app.innerHTML = '' + switcher + 'RFI 최신 방송을 불러오는 중...';
 try {
 await fetchRfiFeed();
 const ep = RFI_ITEMS[activeRfiIndex];
 currentListenTarget = { id: ep.id, text: ep.summary, trans: "RFI 공식 요약 본문" };
-app.innerHTML = <div class="panel"> ${switcher} <div style="margin-bottom:12px;"> <select onchange="activeRfiIndex=Number(this.value);renderListen()"> ${RFI_ITEMS.map((r, i) =><option value="${i}" ${i === activeRfiIndex ? 'selected' : ''}>[${r.date}] ${r.title}).join("")} </select> </div> <div class="quiz-card"> <div style="display:flex;justify-content:space-between;align-items:center;"> <span style="color:#ff4d63;font-weight:800;font-size:12px;">RFI · Journal en français facile</span> <span style="color:var(--sub);font-size:12px;">${ep.date}</span> </div> <div style="font-weight:700;font-size:15px;margin:8px 0;">${ep.title}</div> ${ep.audioUrl ? 
-0.8x
-1.0x
-1.2x
-
-:오디오 스트림이 없는 에피소드입니다.`}
-방송의 핵심 요약 내용을 받아 적거나 메모해 보세요.
-요약 스크립트 확인 및 채점
-
-
-🔗 RFI 공식 페이지에서 전체 대본·퀴즈 보기 ↗
-
-
-; } catch (err) { app.innerHTML = ${switcher}⚠️ RFI 피드를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.`;
+const rfiOptions = RFI_ITEMS.map(function(r, i) {
+return '<option value="' + i + '"' + (i === activeRfiIndex ? ' selected' : '') + '>[' + r.date + '] ' + r.title + '';
+}).join("");
+const audioHtml = ep.audioUrl
+? '' +
+'' +
+'0.8x' +
+'1.0x' +
+'1.2x' +
+''
+: '오디오 스트림이 없는 에피소드입니다.';
+app.innerHTML =
+'' + switcher +
+'' + rfiOptions + '' +
+'' +
+'' +
+'RFI · Journal en français facile' +
+'' + ep.date + '' +
+'' +
+'' + ep.title + '' +
+audioHtml +
+'방송의 핵심 요약 내용을 받아 적거나 메모해 보세요.' +
+'' +
+'요약 스크립트 확인 및 채점' +
+'' +
+'' +
+'🔗 RFI 공식 페이지에서 전체 대본·퀴즈 보기 ↗' +
+'' +
+'' +
+'';
+} catch (err) {
+app.innerHTML = '' + switcher + '⚠️ RFI 피드를 불러오지 못했습니다.';
 }
 }
 }
@@ -276,20 +336,27 @@ function normalizeFr(str) {
 return str.toLowerCase().replace(/[.,!?;:"'’()-]/g, "").replace(/\s+/g, " ").trim();
 }
 function checkDictation() {
-const { id, text, trans } = currentListenTarget;
+const id = currentListenTarget.id;
+const text = currentListenTarget.text;
+const trans = currentListenTarget.trans;
 const userVal = document.getElementById("dictInput").value;
 const targetWords = normalizeFr(text).split(" ");
 const userWords = normalizeFr(userVal).split(" ");
-const matched = targetWords.filter(w => userWords.includes(w)).length;
+const matched = targetWords.filter(function(w) { return userWords.includes(w); }).length;
 const score = targetWords.length ? Math.round((matched / targetWords.length) * 100) : 0;
 if (score >= 70 && !state.listenedIds.includes(id)) {
 state.listenedIds.push(id);
 saveState();
 }
-document.getElementById("listenResult").innerHTML =  <div class="result-box"> <div style="color:${score >= 70 ? 'var(--green)' : 'var(--blue)'};font-weight:700;">단어 일치율: ${score}%</div> <div style="margin-top:6px;"><b>원문:</b> ${text}</div> <div style="color:var(--sub);margin-top:4px;font-size:12px;">${trans}</div> </div>;
+document.getElementById("listenResult").innerHTML =
+'' +
+'단어 일치율: ' + score + '%' +
+'원문: ' + text + '' +
+'' + trans + '' +
+'';
 }
 function nextListenWord() {
-const idx = VOCAB.findIndex(v => v.id === activeWordId);
+const idx = VOCAB.findIndex(function(v) { return v.id === activeWordId; });
 activeWordId = VOCAB[(idx + 1) % VOCAB.length].id;
 renderListen();
 }
@@ -298,11 +365,29 @@ const app = document.getElementById("app");
 const target = VOCAB[Math.floor(Math.random() * VOCAB.length)];
 const isSpelling = state.liked.includes(target.id);
 if (isSpelling) {
-app.innerHTML =  <div class="panel"> <div class="quiz-card"> <div style="color:var(--blue);font-size:13px;font-weight:700;margin-bottom:8px;">✍️ 외운 단어 철자 답글 퀴즈</div> <div style="font-size:16px;margin-bottom:6px;">뜻: <b>${target.meaning}</b> (${target.pos})</div> <div style="font-size:14px;color:var(--sub);margin-bottom:10px;">예문: ${target.trans}</div> <input id="spellInput" class="text-input" placeholder="프랑스어 철자 입력..." autocomplete="off" /> <button class="primary-btn" onclick="checkSpelling(${target.id})">답글 달기</button> <div id="quizFeedback" style="margin-top:12px;font-size:14px;"></div> </div> </div>;
+app.innerHTML =
+'' +
+'✍️ 외운 단어 철자 답글 퀴즈' +
+'뜻: ' + target.meaning + ' (' + target.pos + ')' +
+'예문: ' + target.trans + '' +
+'' +
+'답글 달기' +
+'' +
+'';
 } else {
-const others = VOCAB.filter(v => v.id !== target.id).sort(() => 0.5 - Math.random()).slice(0, 3);
-const options = [target, ...others].sort(() => 0.5 - Math.random());
-app.innerHTML = <div class="panel"> <div class="quiz-card"> <div style="color:var(--sub);font-size:13px;margin-bottom:6px;">🗳️ 멘션 투표 퀴즈</div> <div class="word-line">${target.word} <button class="speak-btn" onclick="speakById(${target.id}, false)">🔊</button></div> <div style="font-size:14px;color:var(--sub);margin-bottom:12px;">"${target.sentence}"</div> ${options.map(opt =>${opt.meaning}).join("")} <button class="primary-btn" style="background:#16181c;border:1px solid var(--border);margin-top:14px;" onclick="renderQuiz()">다음 문제 →</button> </div> </div>;
+const others = VOCAB.filter(function(v) { return v.id !== target.id; }).sort(function() { return 0.5 - Math.random(); }).slice(0, 3);
+const options = [target].concat(others).sort(function() { return 0.5 - Math.random(); });
+const optsHtml = options.map(function(opt) {
+return '' + opt.meaning + '';
+}).join("");
+app.innerHTML =
+'' +
+'🗳️ 멘션 투표 퀴즈' +
+'' + target.word + ' 🔊' +
+'"' + target.sentence + '"' +
+optsHtml +
+'다음 문제 →' +
+'';
 }
 }
 function checkOption(btn, isCorrect, targetId) {
@@ -317,45 +402,56 @@ saveState();
 }
 }
 function checkSpelling(targetId) {
-const target = VOCAB.find(v => v.id === targetId);
+const target = VOCAB.find(function(v) { return v.id === targetId; });
 const val = document.getElementById("spellInput").value.trim().toLowerCase();
 const fb = document.getElementById("quizFeedback");
 if (val === target.word.toLowerCase()) {
-fb.innerHTML = <span style="color:var(--green);font-weight:700;">✅ 정답입니다! (${target.word})</span>;
+fb.innerHTML = '✅ 정답입니다! (' + target.word + ')';
 speakById(targetId, false);
 setTimeout(renderQuiz, 1200);
 } else {
-fb.innerHTML = <span style="color:var(--pink);font-weight:700;">❌ 오답! 정답은 "${target.word}" 입니다.</span>;
+fb.innerHTML = '❌ 오답! 정답은 "' + target.word + '" 입니다.';
 state.wrongCounts[targetId] = (state.wrongCounts[targetId] || 0) + 1;
 saveState();
 }
 }
 function renderBoss() {
 const app = document.getElementById("app");
-const pool = VOCAB.filter(v => state.bookmarked.includes(v.id) || (state.wrongCounts[v.id] || 0) > 0);
+const pool = VOCAB.filter(function(v) { return state.bookmarked.includes(v.id) || (state.wrongCounts[v.id] || 0) > 0; });
 const quizPool = pool.length >= 2 ? pool : VOCAB;
 let timeLeft = 60;
 let score = 0;
 function nextBossQ() {
 const q = quizPool[Math.floor(Math.random() * quizPool.length)];
-const others = VOCAB.filter(v => v.id !== q.id).sort(() => 0.5 - Math.random()).slice(0, 2);
-const opts = [q, ...others].sort(() => 0.5 - Math.random());
-document.getElementById("bossArea").innerHTML = <div class="word-line">${q.word}</div> ${opts.map(o =>${o.meaning}).join("")} ;
+const others = VOCAB.filter(function(v) { return v.id !== q.id; }).sort(function() { return 0.5 - Math.random(); }).slice(0, 2);
+const opts = [q].concat(others).sort(function() { return 0.5 - Math.random(); });
+document.getElementById("bossArea").innerHTML =
+'' + q.word + '' +
+opts.map(function(o) {
+return '' + o.meaning + '';
+}).join("");
 }
-window.answerBoss = (ok) => {
+window.answerBoss = function(ok) {
 if (ok) score += 10;
 document.getElementById("bossScore").textContent = score;
 nextBossQ();
 };
-app.innerHTML =  <div class="panel"> <div class="quiz-card"> <div style="display:flex;justify-content:space-between;font-weight:800;color:var(--pink);"> <span>⏱️ 남은 시간: <b id="bossTime">60</b>초</span> <span>🏆 점수: <b id="bossScore">0</b></span> </div> <div id="bossArea" style="margin-top:16px;"></div> </div> </div>;
+app.innerHTML =
+'' +
+'' +
+'⏱️ 남은 시간: 60초' +
+'🏆 점수: 0' +
+'' +
+'' +
+'';
 nextBossQ();
-bossTimer = setInterval(() => {
+bossTimer = setInterval(function() {
 timeLeft--;
 const el = document.getElementById("bossTime");
 if (el) el.textContent = timeLeft;
 if (timeLeft <= 0) {
 clearInterval(bossTimer);
-document.getElementById("bossArea").innerHTML = <h3>🎉 보스전 종료! 최종 점수: ${score}점</h3><button class="primary-btn" onclick="renderBoss()">다시 도전</button>;
+document.getElementById("bossArea").innerHTML = '🎉 보스전 종료! 최종 점수: ' + score + '점다시 도전';
 }
 }, 1000);
 }
@@ -366,13 +462,13 @@ else if (currentTab === "listen") renderListen();
 else if (currentTab === "quiz") renderQuiz();
 else if (currentTab === "boss") renderBoss();
 else if (currentTab === "bookmark") {
-const weakList = VOCAB.filter(v => state.bookmarked.includes(v.id) || (state.wrongCounts[v.id] || 0) >= 2);
+const weakList = VOCAB.filter(function(v) { return state.bookmarked.includes(v.id) || (state.wrongCounts[v.id] || 0) >= 2; });
 renderTimeline(weakList);
 }
 }
 if ("serviceWorker" in navigator) {
-window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js").catch(err => console.log("SW 등록 실패:", err));
+window.addEventListener("load", function() {
+navigator.serviceWorker.register("./sw.js").catch(function(err) { console.log("SW 등록 실패:", err); });
 });
 }
 initApp();
