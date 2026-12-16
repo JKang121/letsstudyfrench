@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<!-- 파트1 -->
+  <!--파트1-->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -35,6 +35,7 @@
     .cat-pill.active { background: var(--blue); border-color: var(--blue); color: #fff; }
     .cat-pill.shuffle { border-color: var(--green); color: var(--green); }
     .tweet { display: flex; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .quiz-tweet { background: rgba(29, 155, 240, 0.04); }
     .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; font-size: 13px; }
     .tweet-body { flex: 1; }
     .tweet-header { display: flex; align-items: center; gap: 6px; font-size: 14px; }
@@ -51,6 +52,14 @@
     .act-btn { background: none; border: none; color: inherit; cursor: pointer; font-size: 12px; }
     .act-btn.liked { color: var(--pink); font-weight: 700; }
     .act-btn.bookmarked { color: var(--blue); font-weight: 700; }
+    .poll-btn { width: 100%; text-align: left; background: transparent; border: 1px solid var(--blue); color: var(--blue); padding: 9px 14px; border-radius: 999px; margin-top: 7px; cursor: pointer; font-size: 13px; font-weight: 700; }
+    .poll-btn.correct { border-color: var(--green); background: rgba(0,186,124,0.18); color: var(--green); }
+    .poll-btn.wrong { border-color: var(--pink); background: rgba(249,24,128,0.18); color: var(--pink); }
+    .reply-row { display: flex; gap: 8px; margin-top: 10px; }
+    .reply-input { flex: 1; background: #000; border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 999px; font-size: 14px; }
+    .reply-input:focus { outline: none; border-color: var(--blue); }
+    .reply-submit { background: var(--blue); color: #fff; border: none; padding: 0 14px; border-radius: 999px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .thread-reply { margin-top: 10px; padding: 10px 12px; border-left: 2px solid var(--border); background: var(--card); border-radius: 0 12px 12px 0; font-size: 13px; line-height: 1.5; }
     .panel { padding: 16px; }
     .quiz-card { border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
     .sub-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -58,9 +67,7 @@
     .sub-tab.active { border-color: var(--blue); color: var(--blue); background: rgba(29,155,240,0.1); }
     .sub-tab.rfi.active { border-color: var(--rfi-red); color: #ff4d63; background: rgba(226,0,26,0.12); }
     .option-btn { width: 100%; text-align: left; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 12px 14px; border-radius: 12px; margin-top: 8px; cursor: pointer; font-size: 14px; }
-    .option-btn.correct { border-color: var(--green); background: rgba(0,186,124,0.15); color: var(--green); font-weight: 700; }
-    .option-btn.wrong { border-color: var(--pink); background: rgba(249,24,128,0.15); color: var(--pink); }
-    .text-input, textarea, select { width: 100%; background: #000; border: 1px solid var(--border); color: var(--text); padding: 11px 12px; border-radius: 12px; font-size: 14px; line-height: 1.4; }
+    textarea, select { width: 100%; background: #000; border: 1px solid var(--border); color: var(--text); padding: 11px 12px; border-radius: 12px; font-size: 14px; line-height: 1.4; }
     textarea { margin-top: 10px; }
     .primary-btn { width: 100%; background: var(--blue); color: #fff; border: none; padding: 12px; border-radius: 999px; font-weight: 700; font-size: 14px; margin-top: 12px; cursor: pointer; }
     .secondary-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; margin-right: 6px; }
@@ -87,20 +94,19 @@
 </header>
 <main id="app"><div class="panel" style="text-align:center;color:var(--sub);margin-top:40px;">단어장을 불러오는 중...</div></main>
 <nav>
-  <button class="nav-btn active" onclick="switchTab('timeline', this)">🏠<span>탐라</span></button>
+  <button class="nav-btn active" onclick="switchTab('timeline', this)">🏠<span>탐라(퀴즈포함)</span></button>
   <button class="nav-btn" onclick="switchTab('listen', this)">📻<span>듣기/RFI</span></button>
-  <button class="nav-btn" onclick="switchTab('quiz', this)">💬<span>멘션퀴즈</span></button>
   <button class="nav-btn" onclick="switchTab('boss', this)">🔥<span>60초보스</span></button>
   <button class="nav-btn" onclick="switchTab('bookmark', this)">🔖<span>약점/북마크</span></button>
 </nav>
 <script>
 
-<!-- 파트2 -->
-    let VOCAB = new Array();
+  <!--파트2>
+  let VOCAB = new Array();
   let DISPLAY_VOCAB = new Array();
   let RFI_ITEMS = new Array();
   let currentListenTarget = { id: "", text: "", trans: "" };
-  let state = JSON.parse(localStorage.getItem("fr_voca_state_v9")) || {
+  let state = JSON.parse(localStorage.getItem("fr_voca_state_v10")) || {
     round: 1,
     liked: new Array(),
     bookmarked: new Array(),
@@ -113,7 +119,7 @@
   let activeWordId = null;
   let activeRfiIndex = 0;
   let bossTimer = null;
-  const FEED_LIMIT = 15; // 한 번에 보여줄 트윗(단어) 개수
+  const FEED_LIMIT = 15;
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -122,18 +128,13 @@
     return node;
   }
 
-  // 트위터 스타일 랜덤 피드 생성 (안 외운 단어 우선 15개 추출)
   function refreshFeed() {
     let pool = selectedCat === "전체"
       ? VOCAB.slice()
       : VOCAB.filter(function(item) { return item.category === selectedCat; });
-
     const unlearned = pool.filter(function(item) { return !state.liked.includes(item.id); });
     const targetPool = unlearned.length > 0 ? unlearned : pool;
-
-    DISPLAY_VOCAB = targetPool
-      .sort(function() { return 0.5 - Math.random(); })
-      .slice(0, FEED_LIMIT);
+    DISPLAY_VOCAB = targetPool.sort(function() { return 0.5 - Math.random(); }).slice(0, FEED_LIMIT);
   }
 
   async function initApp() {
@@ -151,8 +152,7 @@
     } catch (e) {
       app.innerHTML = "";
       const box = el("div", "panel", "⚠️ vocab.json 로드 실패: " + e.message);
-      box.style.color = "var(--pink)";
-      box.style.textAlign = "center";
+      box.style.cssText = "color:var(--pink);text-align:center;";
       app.appendChild(box);
     }
   }
@@ -168,15 +168,6 @@
       render();
     };
     bar.appendChild(shuffleBtn);
-
-    const allBtn = el("button", "cat-pill", "📋 전체보기");
-    allBtn.onclick = function() {
-      DISPLAY_VOCAB = selectedCat === "전체"
-        ? VOCAB.slice()
-        : VOCAB.filter(function(item) { return item.category === selectedCat; });
-      render();
-    };
-    bar.appendChild(allBtn);
 
     const cats = new Array("전체");
     VOCAB.forEach(function(item) {
@@ -220,7 +211,7 @@
   }
 
   function saveState() {
-    localStorage.setItem("fr_voca_state_v9", JSON.stringify(state));
+    localStorage.setItem("fr_voca_state_v10", JSON.stringify(state));
     document.getElementById("totalCount").textContent = VOCAB.length;
     document.getElementById("knownCount").textContent = state.liked.length;
     document.getElementById("bmCount").textContent = state.bookmarked.length;
@@ -264,19 +255,143 @@
   }
 
 <!-- 파트3 -->
+  // 트위터 투표형 멘션 퀴즈 트윗 생성
+  function createVoteTweet(target) {
+    const card = el("article", "tweet quiz-tweet");
+    const avatar = el("div", "avatar", "🗳️");
+    avatar.style.background = "var(--green)";
+    const body = el("div", "tweet-body");
+
+    const header = el("div", "tweet-header");
+    header.append(
+      el("span", "name", "멘션 투표 봇"),
+      el("span", "handle", "@fr_poll · 지금"),
+      el("span", "tag", "객관식퀴즈")
+    );
+
+    const prompt = el("div", "sentence", "다음 프랑스어 표현의 뜻으로 알맞은 것에 투표하세요!");
+    prompt.style.marginTop = "6px";
+
+    const wordLine = el("div", "word-line");
+    wordLine.appendChild(el("span", "", target.word));
+    const spkBtn = el("button", "speak-btn", "🔊");
+    spkBtn.onclick = () => speak(target.word);
+    wordLine.appendChild(spkBtn);
+
+    const exLine = el("div", "", '"' + target.sentence + '"');
+    exLine.style.cssText = "color:var(--sub);font-size:13px;margin-bottom:6px;";
+
+    body.append(header, prompt, wordLine, exLine);
+
+    const others = VOCAB.filter(v => v.id !== target.id).sort(() => 0.5 - Math.random()).slice(0, 3);
+    new Array(target).concat(others).sort(() => 0.5 - Math.random()).forEach(function(opt) {
+      const btn = el("button", "poll-btn", opt.meaning);
+      btn.onclick = function() {
+        if (opt.id === target.id) {
+          btn.classList.add("correct");
+          btn.textContent = "✅ " + opt.meaning;
+          speak(target.word);
+        } else {
+          btn.classList.add("wrong");
+          btn.textContent = "❌ " + opt.meaning;
+          state.wrongCounts[target.id] = (state.wrongCounts[target.id] || 0) + 1;
+          if (!state.bookmarked.includes(target.id)) state.bookmarked.push(target.id);
+          saveState();
+        }
+      };
+      body.appendChild(btn);
+    });
+
+    card.append(avatar, body);
+    return card;
+  }
+
+  // 트위터 답글형 철자/작문 퀴즈 트윗 생성
+  function createReplyTweet(target) {
+    const card = el("article", "tweet quiz-tweet");
+    const avatar = el("div", "avatar", "💬");
+    avatar.style.background = "var(--pink)";
+    const body = el("div", "tweet-body");
+
+    const header = el("div", "tweet-header");
+    header.append(
+      el("span", "name", "프랑스어 퀴즈봇"),
+      el("span", "handle", "@fr_reply · 지금"),
+      el("span", "tag", "답글퀴즈")
+    );
+
+    const qBox = el("div", "sentence", "[" + target.meaning + "] 을(를) 프랑스어로 뭐라고 할까요? 아래에 답글로 적어보세요!");
+    qBox.style.cssText = "margin-top:6px;font-weight:700;color:var(--text);";
+
+    const hint = el("div", "", "💡 품사: " + target.pos + " | 예문 뜻: " + target.trans);
+    hint.style.cssText = "color:var(--sub);font-size:13px;margin-bottom:6px;";
+
+    const replyRow = el("div", "reply-row");
+    const inp = el("input", "reply-input");
+    inp.placeholder = "답글 트윗 작성 (프랑스어 입력)...";
+
+    const subBtn = el("button", "reply-submit", "답글");
+    const threadArea = el("div");
+
+    // "+ 동사원형" 같은 설명 표기를 제외한 순수 프랑스어 핵심어 추출
+    const cleanAnswer = target.word.split("+").at(0).split("/").at(0).trim();
+
+    function checkReply() {
+      const userText = inp.value.trim();
+      if (!userText) return;
+      threadArea.innerHTML = "";
+      const thread = el("div", "thread-reply");
+
+      const isMatch = userText.toLowerCase() === cleanAnswer.toLowerCase() || userText.toLowerCase() === target.word.toLowerCase();
+
+      const myMsg = el("div", "", "나 (@student): " + userText);
+      myMsg.style.color = "var(--sub)";
+
+      const botMsg = el("div");
+      botMsg.style.marginTop = "4px";
+      if (isMatch) {
+        botMsg.style.color = "var(--green)";
+        botMsg.style.fontWeight = "700";
+        botMsg.textContent = "🤖 정답입니다! 정확한 표현: " + target.word;
+        speak(cleanAnswer);
+      } else {
+        botMsg.style.color = "var(--pink)";
+        botMsg.style.fontWeight = "700";
+        botMsg.textContent = "🤖 아쉽네요! 정답은 [ " + target.word + " ] 입니다.";
+        state.wrongCounts[target.id] = (state.wrongCounts[target.id] || 0) + 1;
+        if (!state.bookmarked.includes(target.id)) state.bookmarked.push(target.id);
+        saveState();
+      }
+
+      const spk = el("button", "secondary-btn", "🔊 발음 듣기");
+      spk.style.marginTop = "6px";
+      spk.onclick = () => speak(cleanAnswer);
+
+      thread.append(myMsg, botMsg, spk);
+      threadArea.appendChild(thread);
+    }
+
+    subBtn.onclick = checkReply;
+    inp.onkeydown = function(e) { if (e.key === "Enter") checkReply(); };
+
+    replyRow.append(inp, subBtn);
+    body.append(header, qBox, hint, replyRow, threadArea);
+    card.append(avatar, body);
+    return card;
+  }
+
   function renderTimeline(list) {
     const app = document.getElementById("app");
     app.innerHTML = "";
 
     if (!list.length) {
       const empty = el("div", "panel", "표시할 단어가 없습니다.");
-      empty.style.textAlign = "center";
-      empty.style.color = "var(--sub)";
+      empty.style.cssText = "text-align:center;color:var(--sub);";
       app.appendChild(empty);
       return;
     }
 
-    list.forEach(function(item) {
+    list.forEach(function(item, index) {
       const card = el("article", "tweet");
       const avatar = el("div", "avatar", item.level || "B1");
       if (item.level === "B2") avatar.style.background = "var(--pink)";
@@ -291,7 +406,7 @@
       const wordLine = el("div", "word-line");
       wordLine.appendChild(el("span", "", item.word));
       const spkBtn = el("button", "speak-btn", "🔊");
-      spkBtn.onclick = () => speak(item.word);
+      spkBtn.onclick = () => speak(item.word.split("+").at(0));
       wordLine.appendChild(spkBtn);
 
       const sentence = el("div", "sentence", item.sentence);
@@ -326,6 +441,17 @@
       body.append(header, wordLine, sentence, mBox, actions);
       card.append(avatar, body);
       app.appendChild(card);
+
+      // 타임라인 중간중간 퍼블트처럼 퀴즈 삽입 (2개마다 번갈아 출제)
+      if (currentTab === "timeline" && VOCAB.length >= 4) {
+        if ((index + 1) % 4 === 2) {
+          const randVoteTarget = VOCAB.at(Math.floor(Math.random() * VOCAB.length));
+          app.appendChild(createVoteTweet(randVoteTarget));
+        } else if ((index + 1) % 4 === 0) {
+          const randReplyTarget = VOCAB.at(Math.floor(Math.random() * VOCAB.length));
+          app.appendChild(createReplyTweet(randReplyTarget));
+        }
+      }
     });
 
     if (currentTab === "timeline") {
@@ -342,7 +468,7 @@
   }
 
 <!-- 파트4 -->
-    async function renderListen() {
+  async function renderListen() {
     const app = document.getElementById("app");
     app.innerHTML = "";
     const panel = el("div", "panel");
@@ -468,59 +594,8 @@
     box.appendChild(res);
   }
 
-<!-- 파트5 -->
-  function renderQuiz() {
-    const app = document.getElementById("app");
-    app.innerHTML = "";
-    const panel = el("div", "panel");
-    const card = el("div", "quiz-card");
-    const target = VOCAB.at(Math.floor(Math.random() * VOCAB.length));
-    if (state.liked.includes(target.id)) {
-      card.appendChild(el("div", "", "✍️ 외운 단어 철자 답글 퀴즈"));
-      const qText = el("div", "", "뜻: " + target.meaning + " (" + target.pos + ")");
-      qText.style.cssText = "margin:10px 0;font-weight:700;";
-      const inp = el("input", "text-input"); inp.placeholder = "프랑스어 철자 입력...";
-      const fb = el("div"); fb.style.marginTop = "10px";
-      const btn = el("button", "primary-btn", "답글 달기");
-      btn.onclick = () => {
-        if (inp.value.trim().toLowerCase() === target.word.toLowerCase()) {
-          fb.textContent = "✅ 정답입니다! (" + target.word + ")"; fb.style.color = "var(--green)";
-          speak(target.word); setTimeout(renderQuiz, 1200);
-        } else {
-          fb.textContent = "❌ 오답! 정답: " + target.word; fb.style.color = "var(--pink)";
-          state.wrongCounts[target.id] = (state.wrongCounts[target.id] || 0) + 1; saveState();
-        }
-      };
-      card.append(qText, inp, btn, fb);
-    } else {
-      card.appendChild(el("div", "word-line", target.word));
-      const sLine = el("div", "", '"' + target.sentence + '"');
-      sLine.style.cssText = "color:var(--sub);margin-bottom:10px;";
-      card.appendChild(sLine);
-      const others = VOCAB.filter(v => v.id !== target.id).sort(() => 0.5 - Math.random()).slice(0, 3);
-      new Array(target).concat(others).sort(() => 0.5 - Math.random()).forEach(opt => {
-        const ob = el("button", "option-btn", opt.meaning);
-        ob.onclick = () => {
-          if (opt.id === target.id) { ob.classList.add("correct"); speak(target.word); }
-          else {
-            ob.classList.add("wrong");
-            state.wrongCounts[target.id] = (state.wrongCounts[target.id] || 0) + 1;
-            if (!state.bookmarked.includes(target.id)) state.bookmarked.push(target.id);
-            saveState();
-          }
-        };
-        card.appendChild(ob);
-      });
-      const nextBtn = el("button", "primary-btn", "다음 문제 →");
-      nextBtn.style.cssText = "background:var(--card);border:1px solid var(--border);margin-top:12px;";
-      nextBtn.onclick = renderQuiz;
-      card.appendChild(nextBtn);
-    }
-    panel.appendChild(card);
-    app.appendChild(panel);
-  }
-
-  function renderBoss() {
+<!-- 파트5-->
+    function renderBoss() {
     const app = document.getElementById("app");
     app.innerHTML = "";
     const panel = el("div", "panel");
@@ -563,12 +638,10 @@
     if (!DISPLAY_VOCAB.length) return;
     if (currentTab === "timeline") renderTimeline(DISPLAY_VOCAB);
     else if (currentTab === "listen") renderListen();
-    else if (currentTab === "quiz") renderQuiz();
     else if (currentTab === "boss") renderBoss();
     else if (currentTab === "bookmark") {
       renderTimeline(VOCAB.filter(v => state.bookmarked.includes(v.id) || (state.wrongCounts[v.id] || 0) >= 2));
     }
-
   }
 
   if ("serviceWorker" in navigator) {
