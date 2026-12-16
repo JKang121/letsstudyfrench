@@ -188,27 +188,59 @@
     });
   }
 
-  async function fetchRfiFeed() {
+    async function fetchRfiFeed() {
     if (RFI_ITEMS.length > 0) return;
-    const rssUrl = encodeURIComponent("https://rfi.fr");
-    const apiUrl = "https://rss2json.com" + rssUrl;
-    const res = await fetch(apiUrl);
-    const data = await res.json();
-    if (data.status === "ok" && data.items) {
-      RFI_ITEMS = data.items.map(function(item, idx) {
-        const tmp = document.createElement("div");
-        tmp.innerHTML = item.description || "";
-        return {
-          id: "rfi_" + idx,
-          title: item.title,
-          date: item.pubDate ? item.pubDate.split(" ").at(0) : "",
-          audioUrl: item.enclosure ? item.enclosure.link : "",
-          summary: (tmp.textContent || "").trim(),
-          link: item.link
-        };
-      });
-    }
+    const targetRss = "https://rfi.fr";
+
+    // 1차 시도: rss2json 변환 API
+    try {
+      const res1 = await fetch("https://rss2json.com" + encodeURIComponent(targetRss));
+      const data = await res1.json();
+      if (data.status === "ok" && data.items && data.items.length > 0) {
+        RFI_ITEMS = data.items.map(function(item, idx) {
+          const tmp = document.createElement("div");
+          tmp.innerHTML = item.description || "";
+          return {
+            id: "rfi_" + idx,
+            title: item.title,
+            date: item.pubDate ? item.pubDate.split(" ").at(0) : "",
+            audioUrl: item.enclosure ? item.enclosure.link : "",
+            summary: (tmp.textContent || "").trim(),
+            link: item.link
+          };
+        });
+        return;
+      }
+    } catch (e) {}
+
+    // 2차 시도: allorigins CORS 프록시로 원본 XML 직접 파싱
+    const res2 = await fetch("https://allorigins.win" + encodeURIComponent(targetRss));
+    const json2 = await res2.json();
+    const xml = new DOMParser().parseFromString(json2.contents, "text/xml");
+    const items = Array.from(xml.querySelectorAll("item"));
+    if (!items.length) throw new Error("피드 항목 없음");
+
+    RFI_ITEMS = items.slice(0, 15).map(function(node, idx) {
+      const title = node.querySelector("title")?.textContent || "RFI Journal";
+      const pubDate = node.querySelector("pubDate")?.textContent || "";
+      const link = node.querySelector("link")?.textContent || "https://rfi.fr";
+      const enclosure = node.querySelector("enclosure");
+      const audioUrl = enclosure ? enclosure.getAttribute("url") : "";
+      const descRaw = node.querySelector("description")?.textContent || "";
+      const tmp = document.createElement("div");
+      tmp.innerHTML = descRaw;
+
+      return {
+        id: "rfi_" + idx,
+        title: title,
+        date: pubDate ? new Date(pubDate).toISOString().split("T").at(0) : "",
+        audioUrl: audioUrl,
+        summary: (tmp.textContent || "").trim(),
+        link: link
+      };
+    });
   }
+
 
   function saveState() {
     localStorage.setItem("fr_voca_state_v10", JSON.stringify(state));
