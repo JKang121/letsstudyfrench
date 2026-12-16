@@ -99,13 +99,11 @@
   <button class="nav-btn" onclick="switchTab('bookmark', this)">🔖<span>약점/북마크</span></button>
 </nav>
 <script>
-
-<!-- 파트2 -->
-    let VOCAB = new Array();
+  let VOCAB = new Array();
   let DISPLAY_VOCAB = new Array();
   let RFI_ITEMS = new Array();
   let currentListenTarget = { id: "", text: "", trans: "" };
-  let state = JSON.parse(localStorage.getItem("fr_voca_state_v11")) || {
+  let state = JSON.parse(localStorage.getItem("fr_voca_state_v12")) || {
     round: 1,
     liked: new Array(),
     bookmarked: new Array(),
@@ -123,7 +121,7 @@
   window.onerror = function(msg, url, line) {
     const app = document.getElementById("app");
     if (app) {
-      app.textContent = "⚠️ 스크립트 오류 (" + line + "줄): " + msg;
+      app.textContent = "⚠️ 오류 (" + line + "줄): " + msg;
       app.style.color = "#f91880";
       app.style.padding = "20px";
     }
@@ -196,20 +194,18 @@
     });
   }
 
-    async function fetchRfiFeed() {
+  async function fetchRfiFeed() {
     if (RFI_ITEMS.length > 0) return;
-    const p = "https:";
-    const rss1 = p + "https://rfi.fr";
-    const rss2 = p + "https://rfi.fr";
+    const h = "https:/";
+    const rss1 = h + "/francaisfacile.rfi.fr/fr/podcasts/journal-en-fran%C3%A7ais-facile/podcast";
+    const rss2 = h + "/www.rfi.fr/fr/podcasts/journal-en-fran%C3%A7ais-facile/podcast";
     const feeds = new Array(rss1, rss2);
-    let lastErr = "응답 없음";
+    let lastErr = "연결 실패";
 
     for (let i = 0; i < feeds.length; i++) {
       const target = feeds.at(i);
-
-      // 1차 시도: rss2json 변환 API
       try {
-        const api1 = p + "https://rss2json.com" + encodeURIComponent(target);
+        const api1 = h + "/https://rss2json.com" + encodeURIComponent(target);
         const r1 = await fetch(api1);
         const d1 = await r1.json();
         if (d1.status === "ok" && d1.items && d1.items.length > 0) {
@@ -232,9 +228,8 @@
         lastErr = e1.message;
       }
 
-      // 2차 시도: allorigins 프록시로 원본 XML 파싱
       try {
-        const api2 = p + "https://allorigins.win" + encodeURIComponent(target);
+        const api2 = h + "/api.allorigins.win/get?url=" + encodeURIComponent(target);
         const r2 = await fetch(api2);
         const d2 = await r2.json();
         if (d2 && d2.contents) {
@@ -244,7 +239,7 @@
             RFI_ITEMS = nodes.slice(0, 15).map(function(node, idx) {
               const title = node.querySelector("title")?.textContent || "RFI Journal";
               const pubDate = node.querySelector("pubDate")?.textContent || "";
-              const link = node.querySelector("link")?.textContent || (p + "https://rfi.fr");
+              const link = node.querySelector("link")?.textContent || (h + "/francaisfacile.rfi.fr/fr/");
               const enc = node.querySelector("enclosure");
               const audioUrl = enc ? enc.getAttribute("url") : "";
               const tmp = document.createElement("div");
@@ -267,10 +262,8 @@
     }
     throw new Error(lastErr);
   }
-
-
   function saveState() {
-    localStorage.setItem("fr_voca_state_v11", JSON.stringify(state));
+    localStorage.setItem("fr_voca_state_v12", JSON.stringify(state));
     document.getElementById("totalCount").textContent = VOCAB.length;
     document.getElementById("knownCount").textContent = state.liked.length;
     document.getElementById("bmCount").textContent = state.bookmarked.length;
@@ -313,8 +306,7 @@
     render();
   }
 
-<!-- 파트3 -->
-    function createVoteTweet(target) {
+  function createVoteTweet(target) {
     const card = el("article", "tweet quiz-tweet");
     const avatar = el("div", "avatar", "🗳️");
     avatar.style.background = "var(--green)";
@@ -393,7 +385,6 @@
       myMsg.style.color = "var(--sub)";
 
       const botMsg = el("div");
-      botMsg.style.marginTop = "4px";
       if (isMatch) {
         botMsg.style.cssText = "margin-top:4px;color:var(--green);font-weight:700;";
         botMsg.textContent = "🤖 정답입니다! 정확한 표현: " + target.word;
@@ -501,9 +492,7 @@
       app.appendChild(footer);
     }
   }
-
-<!-- 파트 4 -->
-    async function renderListen() {
+  async function renderListen() {
     const app = document.getElementById("app");
     app.innerHTML = "";
     const panel = el("div", "panel");
@@ -629,9 +618,7 @@
     box.appendChild(res);
   }
 
-
-<!-- 파트 5 -->
-    function renderBoss() {
+  function renderBoss() {
     const app = document.getElementById("app");
     app.innerHTML = "";
     const panel = el("div", "panel");
@@ -684,6 +671,7 @@
     window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
   }
   initApp();
+
 </script>
 </body>
 </html>
