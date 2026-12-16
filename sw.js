@@ -1,4 +1,4 @@
-const CACHE_NAME = "delf-b1-voca-v12";
+const CACHE_NAME = "delf-b1-voca-v13";
 const ASSETS = [
   "./",
   "./index.html",
