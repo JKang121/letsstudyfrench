@@ -188,13 +188,17 @@
     });
   }
 
-    async function fetchRfiFeed() {
+      async function fetchRfiFeed() {
     if (RFI_ITEMS.length > 0) return;
-    const targetRss = "https://rfi.fr";
 
-    // 1차 시도: rss2json 변환 API
+    const targetRss = ["https:/", "www.rfi.fr", "fr", "podcasts", "journal-fran%C3%A7ais-facile", "podcast"].join("/");
+    const proxy1 = ["https:/", "https://rss2json.com", "v1", "api.json?rss_url="].join("/") + encodeURIComponent(targetRss);
+    const proxy2 = ["https:/", "api.allorigins.win", "get?url="].join("/") + encodeURIComponent(targetRss);
+    const proxy3 = ["https:/", "corsproxy.io", "?"].join("/") + encodeURIComponent(targetRss);
+
+    // 1차 시도: rss2json
     try {
-      const res1 = await fetch("https://rss2json.com" + encodeURIComponent(targetRss));
+      const res1 = await fetch(proxy1);
       const data = await res1.json();
       if (data.status === "ok" && data.items && data.items.length > 0) {
         RFI_ITEMS = data.items.map(function(item, idx) {
@@ -213,17 +217,25 @@
       }
     } catch (e) {}
 
-    // 2차 시도: allorigins CORS 프록시로 원본 XML 직접 파싱
-    const res2 = await fetch("https://allorigins.win" + encodeURIComponent(targetRss));
-    const json2 = await res2.json();
-    const xml = new DOMParser().parseFromString(json2.contents, "text/xml");
+    // 2차 & 3차 시도: XML 직접 파싱 (allorigins -> corsproxy)
+    let xmlText = "";
+    try {
+      const res2 = await fetch(proxy2);
+      const json2 = await res2.json();
+      xmlText = json2.contents || "";
+    } catch (e) {
+      const res3 = await fetch(proxy3);
+      xmlText = await res3.text();
+    }
+
+    const xml = new DOMParser().parseFromString(xmlText, "text/xml");
     const items = Array.from(xml.querySelectorAll("item"));
-    if (!items.length) throw new Error("피드 항목 없음");
+    if (!items.length) throw new Error("방송 목록을 찾을 수 없습니다.");
 
     RFI_ITEMS = items.slice(0, 15).map(function(node, idx) {
       const title = node.querySelector("title")?.textContent || "RFI Journal";
       const pubDate = node.querySelector("pubDate")?.textContent || "";
-      const link = node.querySelector("link")?.textContent || "https://rfi.fr";
+      const link = node.querySelector("link")?.textContent || "";
       const enclosure = node.querySelector("enclosure");
       const audioUrl = enclosure ? enclosure.getAttribute("url") : "";
       const descRaw = node.querySelector("description")?.textContent || "";
@@ -240,6 +252,7 @@
       };
     });
   }
+
 
 
   function saveState() {
