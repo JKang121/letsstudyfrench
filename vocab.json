@@ -70,8 +70,6 @@
   { "id": 68, "level": "B2", "word": "bouleverser", "pos": "동사", "meaning": "뒤흔들다, 크게 변화시키다", "category": "TCF/TEF빈출", "sentence": "Cette invention a bouleversé notre quotidien.", "trans": "이 발명은 우리의 일상을 크게 변화시켰다." },
   { "id": 69, "level": "B2", "word": "subir", "pos": "동사", "meaning": "겪다, 당하다 (피해·변화 등)", "category": "TCF/TEF빈출", "sentence": "La région a subi de graves inondations cet automne.", "trans": "그 지역은 올가을 심각한 홍수 피해를 겪었다." },
   { "id": 70, "level": "B2", "word": "susciter", "pos": "동사", "meaning": "불러일으키다 (관심·논란 등)", "category": "TCF/TEF빈출", "sentence": "Cette décision a suscité de vifs débats.", "trans": "이 결정은 격렬한 논쟁을 불러일으켰다." }
-]
-
   ,{ "id": 71, "level": "B1", "word": "commencer à + 동사원형", "pos": "동사+전치사", "meaning": "~하기 시작하다", "category": "동사+전치사(à/de)", "sentence": "Il commence à pleuvoir depuis ce matin.", "trans": "오늘 아침부터 비가 내리기 시작한다." },
   { "id": 72, "level": "B1", "word": "continuer à / de + 동사원형", "pos": "동사+전치사", "meaning": "계속해서 ~하다", "category": "동사+전치사(à/de)", "sentence": "Elle continue à apprendre le français malgré son travail.", "trans": "그녀는 직장 생활에도 불구하고 계속 프랑스어를 배운다." },
   { "id": 73, "level": "B1", "word": "réussir à + 동사원형", "pos": "동사+전치사", "meaning": "~하는 데 성공하다, 해내다", "category": "동사+전치사(à/de)", "sentence": "J'ai enfin réussi à obtenir mon diplôme DELF B1.", "trans": "나는 마침내 DELF B1 자격증을 따는 데 성공했다." },
