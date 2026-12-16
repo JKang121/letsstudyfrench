@@ -1,0 +1,68 @@
+[
+  {
+    "id": 1,
+    "word": "néanmoins",
+    "pos": "부사",
+    "meaning": "그럼에도 불구하고",
+    "category": "연결어",
+    "sentence": "Il pleut beaucoup, néanmoins nous sortons.",
+    "trans": "비가 많이 오지만, 그럼에도 불구하고 우리는 외출한다.",
+    "writingMission": "날씨나 상황의 제약에도 불구하고 어떤 계획을 실행한다는 문장을 'néanmoins'를 넣어 작성해 보세요.",
+    "modelAnswer": "Le billet est cher, néanmoins je vais partir en France cet été."
+  },
+  {
+    "id": 2,
+    "word": "le réchauffement climatique",
+    "pos": "명사",
+    "meaning": "지구 온난화",
+    "category": "환경",
+    "sentence": "Le réchauffement climatique menace la planète.",
+    "trans": "지구 온난화가 지구를 위협하고 있다.",
+    "writingMission": "환경 보호의 필요성을 주장하며 'le réchauffement climatique'를 포함한 한 문장을 써보세요.",
+    "modelAnswer": "Nous devons réduire nos déchets pour lutter contre le réchauffement climatique."
+  },
+  {
+    "id": 3,
+    "word": "avoir tendance à",
+    "pos": "숙어",
+    "meaning": "~하는 경향이 있다",
+    "category": "의견표현",
+    "sentence": "Les jeunes ont tendance à utiliser les réseaux sociaux.",
+    "trans": "젊은이들은 SNS를 사용하는 경향이 있다.",
+    "writingMission": "현대인의 생활 습관에 대해 'avoir tendance à + 동사원형'을 활용해 표현해 보세요.",
+    "modelAnswer": "Aujourd'hui, les gens ont tendance à travailler davantage à distance."
+  },
+  {
+    "id": 4,
+    "word": "améliorer",
+    "pos": "동사",
+    "meaning": "개선하다, 향상시키다",
+    "category": "일상/사회",
+    "sentence": "Il faut améliorer les transports en commun.",
+    "trans": "대중교통을 개선해야 한다.",
+    "writingMission": "프랑스어 실력이나 삶의 질을 높이기 위한 방법을 'améliorer'를 사용해 작성해 보세요.",
+    "modelAnswer": "Je lis des articles chaque jour pour améliorer mon niveau de français."
+  },
+  {
+    "id": 5,
+    "word": "en revanche",
+    "pos": "숙어",
+    "meaning": "반면에",
+    "category": "연결어",
+    "sentence": "Le train est cher ; en revanche, il est rapide.",
+    "trans": "기차는 비싸지만, 반면에 빠르다.",
+    "writingMission": "두 가지 대안(예: 도시 vs 시골, 재택 vs 출근)의 장단점을 'en revanche'로 대조해 보세요.",
+    "modelAnswer": "La vie à la campagne est calme ; en revanche, il y a peu de transports."
+  },
+  {
+    "id": 6,
+    "word": "se plaindre",
+    "pos": "대명동사",
+    "meaning": "불평하다",
+    "category": "일상",
+    "sentence": "Les voisins se plaignent du bruit la nuit.",
+    "trans": "이웃들이 밤 소음에 대해 불평한다.",
+    "writingMission": "식당이나 서비스에 불만을 제기하는 상황(DELF B1 롤플레이)을 'se plaindre de'를 넣어 써보세요.",
+    "modelAnswer": "Les clients se plaignent de la lenteur du service dans ce restaurant."
+  }
+]
