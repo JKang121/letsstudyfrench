@@ -194,19 +194,38 @@
     });
   }
 
-  async function fetchRfiFeed() {
+   async function fetchRfiFeed() {
     if (RFI_ITEMS.length > 0) return;
-    const h = "https:/";
-    const rss1 = h + "/francaisfacile.rfi.fr/fr/podcasts/journal-en-fran%C3%A7ais-facile/podcast";
-    const rss2 = h + "/www.rfi.fr/fr/podcasts/journal-en-fran%C3%A7ais-facile/podcast";
-    const feeds = new Array(rss1, rss2);
-    let lastErr = "연결 실패";
+
+        // 1. RFI 학습용 피드 (francaisfacile.rfi.fr)
+    const u1 = new URL(window.location.origin);
+    u1.protocol = "https:";
+    u1.hostname = "francaisfacile.rfi.fr";
+    u1.pathname = "/fr/podcasts/journal-en-fran%C3%A7ais-facile/podcast";
+
+    // 2. RFI 일반 피드 (www.rfi.fr)
+    const u2 = new URL(window.location.origin);
+    u2.protocol = "https:";
+    u2.hostname = "www.rfi.fr";
+    u2.pathname = "/fr/podcasts/journal-en-fran%C3%A7ais-facile/podcast";
+
+
+    const feeds = [u1.href, u2.href];
+    let lastErr = "응답 없음";
 
     for (let i = 0; i < feeds.length; i++) {
-      const target = feeds.at(i);
+      const target = feeds[i];
+
+      // 1차 시도: rss2json
       try {
-        const api1 = "https:" + "//api." + "https://rss2json.com" + encodeURIComponent(target);
-        const r1 = await fetch(api1);
+                // 1차 시도: https://rss2json.com
+        const api1 = new URL(window.location.origin);
+        api1.protocol = "https:";
+        api1.hostname = "https://rss2json.com";
+        api1.pathname = "/v1/api.json";
+        api1.searchParams.set("rss_url", target);
+
+        const r1 = await fetch(api1.href);
         const d1 = await r1.json();
         if (d1.status === "ok" && d1.items && d1.items.length > 0) {
           RFI_ITEMS = d1.items.map(function(item, idx) {
@@ -215,7 +234,7 @@
             return {
               id: "rfi_" + idx,
               title: item.title,
-              date: item.pubDate ? item.pubDate.split(" ").at(0) : "",
+              date: item.pubDate ? item.pubDate.split(" ")[0] : "",
               audioUrl: item.enclosure ? item.enclosure.link : "",
               summary: (tmp.textContent || "").trim(),
               link: item.link
@@ -228,9 +247,17 @@
         lastErr = e1.message;
       }
 
+      // 2차 시도: allorigins
       try {
-        const api2 = h + "/api.allorigins.win/get?url=" + encodeURIComponent(target);
-        const r2 = await fetch(api2);
+                // 2차 시도: api.allorigins.win
+        const api2 = new URL(window.location.origin);
+        api2.protocol = "https:";
+        api2.hostname = "api.allorigins.win";
+        api2.pathname = "/get";
+        api2.searchParams.set("url", target);
+
+
+        const r2 = await fetch(api2.href);
         const d2 = await r2.json();
         if (d2 && d2.contents) {
           const xml = new DOMParser().parseFromString(d2.contents, "text/xml");
@@ -239,7 +266,7 @@
             RFI_ITEMS = nodes.slice(0, 15).map(function(node, idx) {
               const title = node.querySelector("title")?.textContent || "RFI Journal";
               const pubDate = node.querySelector("pubDate")?.textContent || "";
-              const link = node.querySelector("link")?.textContent || (h + "/francaisfacile.rfi.fr/fr/");
+              const link = node.querySelector("link")?.textContent || u1.origin + "/fr/";
               const enc = node.querySelector("enclosure");
               const audioUrl = enc ? enc.getAttribute("url") : "";
               const tmp = document.createElement("div");
@@ -247,7 +274,7 @@
               return {
                 id: "rfi_" + idx,
                 title: title,
-                date: pubDate ? new Date(pubDate).toISOString().split("T").at(0) : "",
+                date: pubDate ? new Date(pubDate).toISOString().split("T")[0] : "",
                 audioUrl: audioUrl,
                 summary: (tmp.textContent || "").trim(),
                 link: link
@@ -262,6 +289,8 @@
     }
     throw new Error(lastErr);
   }
+
+  
   function saveState() {
     localStorage.setItem("fr_voca_state_v12", JSON.stringify(state));
     document.getElementById("totalCount").textContent = VOCAB.length;
