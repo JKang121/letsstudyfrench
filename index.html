@@ -205,7 +205,7 @@
     for (let i = 0; i < feeds.length; i++) {
       const target = feeds.at(i);
       try {
-        const api1 = h + "/https://rss2json.com" + encodeURIComponent(target);
+        const api1 = "https:" + "//api." + "https://rss2json.com" + encodeURIComponent(target);
         const r1 = await fetch(api1);
         const d1 = await r1.json();
         if (d1.status === "ok" && d1.items && d1.items.length > 0) {
