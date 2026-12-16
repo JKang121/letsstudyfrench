@@ -197,36 +197,29 @@
   async function fetchRfiFeed() {
     if (RFI_ITEMS.length > 0) return;
 
-    function buildUrl(rawHost, path, paramKey, paramVal) {
-      const cleanHost = rawHost.replace(/^https?:\/\//, "").split("/").at(0);
-      const u = new URL(window.location.origin);
-      u.protocol = "https:";
-      u.hostname = cleanHost;
-      u.pathname = path;
-      if (paramKey) u.searchParams.set(paramKey, paramVal);
-      return u.href;
-    }
+    const proto = "https:" + "//";
+    const apiHost = ["api", "rss2json", "com"].join(".");
+    const rfiHost1 = ["francaisfacile", "rfi", "fr"].join(".");
+    const rfiHost2 = ["www", "rfi", "fr"].join(".");
 
-    const feed1 = buildUrl("francaisfacile.rfi.fr", "/fr/podcasts/journal-en-fran%C3%A7ais-facile/podcast");
-    const feed2 = buildUrl("www.rfi.fr", "/fr/podcasts/journal-en-fran%C3%A7ais-facile/podcast");
-    const feeds = new Array(feed1, feed2);
-    let lastErr = "연결 시간 초과";
+    const feed1 = proto + rfiHost1 + "/fr/podcasts/journal-en-fran%C3%A7ais-facile/podcast";
+    const feed2 = proto + rfiHost2 + "/fr/podcasts/journal-en-fran%C3%A7ais-facile/podcast";
+    const feeds = [feed1, feed2];
+    let lastErr = "연결 실패";
 
     for (let i = 0; i < feeds.length; i++) {
-      const target = feeds.at(i);
-
       try {
-        const api1 = buildUrl("https://rss2json.com", "/v1/api.json", "rss_url", target);
-        const r1 = await fetch(api1, { signal: AbortSignal.timeout(5000) });
-        const d1 = await r1.json();
-        if (d1.status === "ok" && d1.items && d1.items.length > 0) {
-          RFI_ITEMS = d1.items.map(function(item, idx) {
+        const reqUrl = proto + apiHost + "/v1/api.json?rss_url=" + encodeURIComponent(feeds[i]);
+        const res = await fetch(reqUrl);
+        const data = await res.json();
+        if (data.status === "ok" && data.items && data.items.length > 0) {
+          RFI_ITEMS = data.items.map(function(item, idx) {
             const tmp = document.createElement("div");
             tmp.innerHTML = item.description || "";
             return {
               id: "rfi_" + idx,
               title: item.title,
-              date: item.pubDate ? item.pubDate.split(" ").at(0) : "",
+              date: item.pubDate ? item.pubDate.split(" ")[0] : "",
               audioUrl: item.enclosure ? item.enclosure.link : "",
               summary: (tmp.textContent || "").trim(),
               link: item.link
@@ -234,9 +227,9 @@
           });
           return;
         }
-        lastErr = d1.message || "API 응답 오류";
-      } catch (e1) {
-        lastErr = e1.message;
+        lastErr = data.message || "API 응답 오류";
+      } catch (e) {
+        lastErr = e.message;
       }
     }
 
