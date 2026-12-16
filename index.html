@@ -188,72 +188,82 @@
     });
   }
 
-      async function fetchRfiFeed() {
+       async function fetchRfiFeed() {
     if (RFI_ITEMS.length > 0) return;
 
-    const targetRss = ["https:/", "www.rfi.fr", "fr", "podcasts", "journal-fran%C3%A7ais-facile", "podcast"].join("/");
-    const proxy1 = ["https:/", "https://rss2json.com", "v1", "api.json?rss_url="].join("/") + encodeURIComponent(targetRss);
-    const proxy2 = ["https:/", "api.allorigins.win", "get?url="].join("/") + encodeURIComponent(targetRss);
-    const proxy3 = ["https:/", "corsproxy.io", "?"].join("/") + encodeURIComponent(targetRss);
+    // RFI 최신 공식 팟캐스트 RSS 후보 목록 (일반 + 학습용 피드)
+    const feeds = [
+      "https://rfi.fr",
+      "https://rfi.fr",
+      "https://rfi.fr"
+    ];
 
-    // 1차 시도: rss2json
-    try {
-      const res1 = await fetch(proxy1);
-      const data = await res1.json();
-      if (data.status === "ok" && data.items && data.items.length > 0) {
-        RFI_ITEMS = data.items.map(function(item, idx) {
-          const tmp = document.createElement("div");
-          tmp.innerHTML = item.description || "";
-          return {
-            id: "rfi_" + idx,
-            title: item.title,
-            date: item.pubDate ? item.pubDate.split(" ").at(0) : "",
-            audioUrl: item.enclosure ? item.enclosure.link : "",
-            summary: (tmp.textContent || "").trim(),
-            link: item.link
-          };
-        });
-        return;
+    let lastError = "알 수 없는 오류";
+
+    for (let f = 0; f < feeds.length; f++) {
+      const targetRss = feeds[f];
+
+      // 방법 1: rss2json API
+      try {
+        const res1 = await fetch("https://rss2json.com" + encodeURIComponent(targetRss));
+        const data = await res1.json();
+        if (data.status === "ok" && data.items && data.items.length > 0) {
+          RFI_ITEMS = data.items.map(function(item, idx) {
+            const tmp = document.createElement("div");
+            tmp.innerHTML = item.description || "";
+            return {
+              id: "rfi_" + idx,
+              title: item.title,
+              date: item.pubDate ? item.pubDate.split(" ")[0] : "",
+              audioUrl: item.enclosure ? item.enclosure.link : "",
+              summary: (tmp.textContent || "").trim(),
+              link: item.link
+            };
+          });
+          return;
+        }
+        lastError = data.message || "rss2json 응답 실패";
+      } catch (e1) {
+        lastError = e1.message;
       }
-    } catch (e) {}
 
-    // 2차 & 3차 시도: XML 직접 파싱 (allorigins -> corsproxy)
-    let xmlText = "";
-    try {
-      const res2 = await fetch(proxy2);
-      const json2 = await res2.json();
-      xmlText = json2.contents || "";
-    } catch (e) {
-      const res3 = await fetch(proxy3);
-      xmlText = await res3.text();
+      // 방법 2: allorigins 프록시로 원본 XML 직접 파싱
+      try {
+        const res2 = await fetch("https://allorigins.win" + encodeURIComponent(targetRss));
+        const json2 = await res2.json();
+        if (json2 && json2.contents) {
+          const xml = new DOMParser().parseFromString(json2.contents, "text/xml");
+          const items = Array.from(xml.querySelectorAll("item"));
+          if (items.length > 0) {
+            RFI_ITEMS = items.slice(0, 15).map(function(node, idx) {
+              const title = node.querySelector("title")?.textContent || "RFI Journal";
+              const pubDate = node.querySelector("pubDate")?.textContent || "";
+              const link = node.querySelector("link")?.textContent || "https://rfi.fr";
+              const enclosure = node.querySelector("enclosure");
+              const audioUrl = enclosure ? enclosure.getAttribute("url") : "";
+              const descRaw = node.querySelector("description")?.textContent || "";
+              const tmp = document.createElement("div");
+              tmp.innerHTML = descRaw;
+
+              return {
+                id: "rfi_" + idx,
+                title: title,
+                date: pubDate ? new Date(pubDate).toISOString().split("T")[0] : "",
+                audioUrl: audioUrl,
+                summary: (tmp.textContent || "").trim(),
+                link: link
+              };
+            });
+            return;
+          }
+        }
+      } catch (e2) {
+        lastError = e2.message;
+      }
     }
 
-    const xml = new DOMParser().parseFromString(xmlText, "text/xml");
-    const items = Array.from(xml.querySelectorAll("item"));
-    if (!items.length) throw new Error("방송 목록을 찾을 수 없습니다.");
-
-    RFI_ITEMS = items.slice(0, 15).map(function(node, idx) {
-      const title = node.querySelector("title")?.textContent || "RFI Journal";
-      const pubDate = node.querySelector("pubDate")?.textContent || "";
-      const link = node.querySelector("link")?.textContent || "";
-      const enclosure = node.querySelector("enclosure");
-      const audioUrl = enclosure ? enclosure.getAttribute("url") : "";
-      const descRaw = node.querySelector("description")?.textContent || "";
-      const tmp = document.createElement("div");
-      tmp.innerHTML = descRaw;
-
-      return {
-        id: "rfi_" + idx,
-        title: title,
-        date: pubDate ? new Date(pubDate).toISOString().split("T").at(0) : "",
-        audioUrl: audioUrl,
-        summary: (tmp.textContent || "").trim(),
-        link: link
-      };
-    });
+    throw new Error(lastError);
   }
-
-
 
   function saveState() {
     localStorage.setItem("fr_voca_state_v10", JSON.stringify(state));
@@ -610,10 +620,12 @@
         link.style.cssText = "display:block;margin-top:12px;color:var(--blue);font-size:12px;";
         card.append(ta, checkBtn, resBox, link);
         panel.appendChild(card);
-      } catch (err) {
-        loading.textContent = "⚠️ RFI 피드를 불러오지 못했습니다.";
+      }       } catch (err) {
+        loading.innerHTML = "⚠️ RFI 연결 실패 (" + err.message + ")<br/><br/>" +
+          "<a href='https://rfi.fr' target='_blank' style='color:var(--blue);'>👉 RFI 공식 사이트에서 오늘 뉴스 바로 듣기 ↗</a>";
         loading.style.color = "var(--pink)";
       }
+
     }
   }
 
